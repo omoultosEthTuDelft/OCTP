@@ -104,7 +104,7 @@ void FixOrderNViscosity::sample_step()
   const double *const cvector = vcompute->vector;
   for (int i = 0; i < nrows; i++) recdata[i] = cvector[i];
 
-  nvalid += nevery;
+  advance_nvalid();
   if (already_invoked)
     modify->addstep_compute_all(nvalid);
   else
@@ -154,16 +154,19 @@ void FixOrderNViscosity::write_output()
   double coef = (volume / 2.0 / boltz) * (1.0 / nktv2p);
   double avgP = sumP / numP;
 
-  for (int i = 0; i < MIN(tnb, cnb); i++) {
-    int cnbe = static_cast<int>(MIN(nbe[i] - 1, static_cast<bigint>(tnbe)));
+  const int max_block = MIN(tnb, cnb);
+  for (int i = 0; i < max_block; i++) {
+    const int cnbe = active_block_elements(i);
     for (int j = 1; j <= cnbe; j++) {
+      const int idx = tnbe - j;
+      if (nsamp[i][idx] <= 0.0) continue;
       double time = static_cast<double>(j) * deltat * static_cast<double>(block_stride[i]);
       fprintf(fp1, format, time);
 
       double totalall = 0.0;
       double totaloff = 0.0;
       for (int k = 0; k < 6; k++) {
-        double stresscomp = coef * samp[i][tnbe - j][k] / nsamp[i][tnbe - j];
+        double stresscomp = coef * samp[i][idx][k] / nsamp[i][idx];
         if (k < 3) {
           fprintf(fp1, format, stresscomp * 3.0 / 4.0);
           totalall += stresscomp / 10.0;
@@ -176,8 +179,8 @@ void FixOrderNViscosity::write_output()
       fprintf(fp1, format, totaloff);
       fprintf(fp1, format, totalall);
 
-      double intp2 = samp[i][tnbe - j][vecsize - 1] / nsamp[i][tnbe - j];
-      double intp = samp[i][tnbe - j][vecsize] / nsamp[i][tnbe - j];
+      double intp2 = samp[i][idx][vecsize - 1] / nsamp[i][idx];
+      double intp = samp[i][idx][vecsize] / nsamp[i][idx];
       double avgPt = avgP * time;
       double bulkvis = coef * (intp2 - 2.0 * intp * avgPt + avgPt * avgPt);
       fprintf(fp1, format, bulkvis);

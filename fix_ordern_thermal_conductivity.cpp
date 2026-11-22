@@ -116,7 +116,7 @@ void FixOrderNThermalConductivity::sample_step()
   const double *const cvector = vcompute->vector;
   for (int i = 0; i < nrows; i++) recdata[i] = cvector[i];
 
-  nvalid += nevery;
+  advance_nvalid();
   if (already_invoked)
     modify->addstep_compute_all(nvalid);
   else
@@ -160,15 +160,18 @@ void FixOrderNThermalConductivity::write_output()
   double volume = domain->xprd * domain->yprd * domain->zprd;
   double coef = 1.0 / volume / 2.0 / boltz;
 
-  for (int i = 0; i < MIN(tnb, cnb); i++) {
-    int cnbe = static_cast<int>(MIN(nbe[i] - 1, static_cast<bigint>(tnbe)));
+  const int max_block = MIN(tnb, cnb);
+  for (int i = 0; i < max_block; i++) {
+    const int cnbe = active_block_elements(i);
     for (int j = 1; j <= cnbe; j++) {
+      const int idx = tnbe - j;
+      if (nsamp[i][idx] <= 0.0) continue;
       double time = static_cast<double>(j) * deltat * static_cast<double>(block_stride[i]);
       fprintf(fp1, format, time);
 
       double totalcond = 0.0;
       for (int k = 0; k < 3; k++) {
-        double fluxcomp = coef * samp[i][tnbe - j][k] / nsamp[i][tnbe - j];
+        double fluxcomp = coef * samp[i][idx][k] / nsamp[i][idx];
         fprintf(fp1, format, fluxcomp);
         totalcond += fluxcomp / 3.0;
       }
@@ -177,7 +180,7 @@ void FixOrderNThermalConductivity::write_output()
       if (flag_TCconv) {
         double totalconvcond = 0.0;
         for (int k = 3; k < 6; k++) {
-          double fluxcomp = coef * samp[i][tnbe - j][k] / nsamp[i][tnbe - j];
+          double fluxcomp = coef * samp[i][idx][k] / nsamp[i][idx];
           fprintf(fp1, format, fluxcomp);
           totalconvcond += fluxcomp / 3.0;
         }

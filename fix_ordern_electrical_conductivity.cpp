@@ -104,7 +104,7 @@ void FixOrderNElectricalConductivity::sample_step()
   rint[1] = dvec[1];
   rint[2] = dvec[2];
 
-  nvalid += nevery;
+  advance_nvalid();
   if (already_invoked)
     modify->addstep_compute_all(nvalid);
   else
@@ -138,16 +138,19 @@ void FixOrderNElectricalConductivity::write_output()
 
   begin_file_rewrite();
 
-  for (int i = 0; i < MIN(tnb, cnb); i++) {
-    int cnbe = static_cast<int>(MIN(nbe[i] - 1, static_cast<bigint>(tnbe)));
+  const int max_block = MIN(tnb, cnb);
+  for (int i = 0; i < max_block; i++) {
+    const int cnbe = active_block_elements(i);
     for (int j = 1; j <= cnbe; j++) {
+      const int idx = tnbe - j;
+      if (nsamp[i][idx] <= 0.0) continue;
       double time = static_cast<double>(j) * deltat * static_cast<double>(block_stride[i]);
       fprintf(fp1, format, time);
 
       // TODO: Dividing by (volume * boltz) with unit conversion can also be applied directly here once postprocessing is updated.
-      double msd_x = samp[i][tnbe - j][0] / nsamp[i][tnbe - j] / 2.0;
-      double msd_y = samp[i][tnbe - j][1] / nsamp[i][tnbe - j] / 2.0;
-      double msd_z = samp[i][tnbe - j][2] / nsamp[i][tnbe - j] / 2.0;
+      double msd_x = samp[i][idx][0] / nsamp[i][idx] / 2.0;
+      double msd_y = samp[i][idx][1] / nsamp[i][idx] / 2.0;
+      double msd_z = samp[i][idx][2] / nsamp[i][idx] / 2.0;
       double msd_all = (msd_x + msd_y + msd_z) / 3.0;
 
       fprintf(fp1, format, msd_x);

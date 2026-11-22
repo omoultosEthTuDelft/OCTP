@@ -70,8 +70,8 @@ FixOrderN::FixOrderN(LAMMPS *lmp, int narg, char **arg) :
   use_simpson = false;
   all_ranks_ordern = false;
   startstep = 0;
-  tnb = 10;
-  tnbe = 10;
+  tnb = ORDERN_NB;
+  tnbe = ORDERN_NBE;
   vecsize = 0;
   restart_continue = 0;
   nvalid = 0;
@@ -144,18 +144,6 @@ bool FixOrderN::parse_common_keyword(int narg, char **arg, int &iarg)
   if (strcmp(arg[iarg], "start") == 0) {
     if (iarg + 2 > narg) utils::missing_cmd_args(FLERR, fmt::format("fix {} start", style), error);
     startstep = utils::bnumeric(FLERR, arg[iarg + 1], false, lmp);
-    iarg += 2;
-    return true;
-  }
-  if (strcmp(arg[iarg], "nb") == 0) {
-    if (iarg + 2 > narg) utils::missing_cmd_args(FLERR, fmt::format("fix {} nb", style), error);
-    tnb = utils::inumeric(FLERR, arg[iarg + 1], false, lmp);
-    iarg += 2;
-    return true;
-  }
-  if (strcmp(arg[iarg], "nbe") == 0) {
-    if (iarg + 2 > narg) utils::missing_cmd_args(FLERR, fmt::format("fix {} nbe", style), error);
-    tnbe = utils::inumeric(FLERR, arg[iarg + 1], false, lmp);
     iarg += 2;
     return true;
   }
@@ -320,6 +308,7 @@ void FixOrderN::invoke_sample(bigint ntimestep)
     count = 0;
     icount = 0;
   } else {
+    if (icount == MAXBIGINT || count == MAXBIGINT) return;
     icount++;
     if (!use_simpson || (icount % 2 == 0)) count++;
   }
@@ -345,7 +334,7 @@ void FixOrderN::invoke_sample(bigint ntimestep)
     }
   } else {
     if (count == 0) {
-      int ntracked = tracked_vecsize();
+      const int ntracked = MIN(MAX(tracked_vecsize(), 0), vecsize);
       for (int i = 0; i < tnb; i++) {
         for (int k = 0; k < ntracked; k++) oldint[i][tnbe - 1][k] = rint[k];
         for (int j = 0; j < tnbe; j++) nsamp[i][j] = 0.0;
@@ -357,15 +346,17 @@ void FixOrderN::invoke_sample(bigint ntimestep)
 
   while (cnb < tnb && block_stride[cnb] > 0 && count >= block_stride[cnb]) cnb++;
 
-  int ntracked = tracked_vecsize();
-  for (int i = 0; i < cnb; i++) {
+  const int max_block = MIN(cnb, tnb);
+  const int ntracked = MIN(MAX(tracked_vecsize(), 0), vecsize);
+  for (int i = 0; i < max_block; i++) {
     if (block_stride[i] > 0 && (count % block_stride[i]) == 0) {
-      int cnbe = static_cast<int>(MIN(nbe[i], static_cast<bigint>(tnbe)));
+      const int cnbe =
+          static_cast<int>(MIN(MAX(nbe[i], static_cast<bigint>(0)), static_cast<bigint>(tnbe)));
       for (int j = tnbe - 1; j >= tnbe - cnbe; j--) {
         nsamp[i][j] += 1.0;
         accumulate_correlation(i, j);
       }
-      nbe[i]++;
+      if (nbe[i] <= tnbe) nbe[i]++;
       for (int j = 1; j < tnbe; j++)
         for (int k = 0; k < ntracked; k++) oldint[i][j - 1][k] = oldint[i][j][k];
       for (int k = 0; k < ntracked; k++) oldint[i][tnbe - 1][k] = rint[k];
@@ -381,8 +372,28 @@ bigint FixOrderN::nextvalid() const
 {
   bigint nv = update->ntimestep;
   if (startstep > nv) nv = startstep;
-  if (nv % nevery) nv = (nv / nevery) * nevery + nevery;
+  bigint rem = nv % nevery;
+  if (rem != 0) {
+    bigint delta = nevery - rem;
+    if (nv > MAXBIGINT - delta) return MAXBIGINT;
+    nv += delta;
+  }
   return nv;
+}
+
+/* ---------------------------------------------------------------------- */
+
+void FixOrderN::advance_nvalid()
+{ nvalid = (nvalid <= MAXBIGINT - nevery) ? (nvalid + nevery) : MAXBIGINT; }
+
+/* ---------------------------------------------------------------------- */
+
+int FixOrderN::active_block_elements(int iblock) const
+{
+  if (iblock < 0 || iblock >= tnb || block_stride[iblock] <= 0) return 0;
+  bigint active = nbe[iblock] - 1;
+  if (active <= 0) return 0;
+  return static_cast<int>(MIN(active, static_cast<bigint>(tnbe)));
 }
 
 /* ---------------------------------------------------------------------- */
@@ -494,9 +505,13 @@ void FixOrderN::restart(char *buf)
   count = static_cast<bigint>(ubuf(list[n++]).i);
   icount = static_cast<bigint>(ubuf(list[n++]).i);
   cnb = static_cast<int>(ubuf(list[n++]).i);
+  if (count < -1 || icount < 0 || cnb < 1 || cnb > tnb)
+    error->all(FLERR, "Fix {}: corrupted Order-n counter in restart file", style);
 
   for (int i = 0; i < tnb; i++) {
     nbe[i] = static_cast<bigint>(ubuf(list[n++]).i);
+    if (nbe[i] < 1) error->all(FLERR, "Fix {}: corrupted block element count in restart", style);
+    if (nbe[i] > tnbe + 1) nbe[i] = tnbe + 1;
     for (int j = 0; j < tnbe; j++) nsamp[i][j] = list[n++];
   }
 

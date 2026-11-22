@@ -330,7 +330,7 @@ void FixOrderNDiffusivity::setup_chunks_once()
 void FixOrderNDiffusivity::sample_step()
 {
   if (!chunks_initialized) setup_chunks_once();
-  nvalid += nevery;
+  advance_nvalid();
   if (restart_continue) return;
 
   double **x = atom->x;
@@ -449,19 +449,22 @@ void FixOrderNDiffusivity::write_output()
   }
   fprintf(fp1, "\n");
 
-  for (int i = 0; i < MIN(tnb, cnb); i++) {
-    int cnbe = static_cast<int>(MIN(nbe[i] - 1, static_cast<bigint>(tnbe)));
+  const int max_block = MIN(tnb, cnb);
+  for (int i = 0; i < max_block; i++) {
+    const int cnbe = active_block_elements(i);
     for (int j = 1; j <= cnbe; j++) {
+      const int idx = tnbe - j;
+      if (nsamp[i][idx] <= 0.0) continue;
       double time = static_cast<double>(j) * deltat * static_cast<double>(block_stride[i]);
       fprintf(fp1, format, time);
       for (int s = 0; s < nspecies; s++) {
         // TODO: Dividing by nmol_species[s] here would apply the 1/N_i prefactor directly in C++ once postprocessing is updated.
         if (flag_Dxyz) {
-          fprintf(fp1, format, PosC_iix_global[i][tnbe - j][s] / nsamp[i][tnbe - j] / 2.0);
-          fprintf(fp1, format, PosC_iiy_global[i][tnbe - j][s] / nsamp[i][tnbe - j] / 2.0);
-          fprintf(fp1, format, PosC_iiz_global[i][tnbe - j][s] / nsamp[i][tnbe - j] / 2.0);
+          fprintf(fp1, format, PosC_iix_global[i][idx][s] / nsamp[i][idx] / 2.0);
+          fprintf(fp1, format, PosC_iiy_global[i][idx][s] / nsamp[i][idx] / 2.0);
+          fprintf(fp1, format, PosC_iiz_global[i][idx][s] / nsamp[i][idx] / 2.0);
         }
-        fprintf(fp1, format, PosC_ii_global[i][tnbe - j][s] / nsamp[i][tnbe - j] / 6.0);
+        fprintf(fp1, format, PosC_ii_global[i][idx][s] / nsamp[i][idx] / 6.0);
       }
       fprintf(fp1, "\n");
     }

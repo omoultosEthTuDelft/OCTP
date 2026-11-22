@@ -37,6 +37,9 @@ class FixOrderN : public Fix {
   double memory_usage() override;
 
  protected:
+  static constexpr int ORDERN_NB = 15;
+  static constexpr int ORDERN_NBE = 20;
+
   int me, nprocs;
   int style_tag;
   bool use_simpson;
@@ -86,6 +89,8 @@ class FixOrderN : public Fix {
   void init_ordern_base(const char *, const char *);
   void allocate_ordern_vectors(int);
   bigint nextvalid() const;
+  void advance_nvalid();
+  int active_block_elements(int) const;
   void begin_file_rewrite();
   void finish_file_rewrite();
 
