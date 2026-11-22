@@ -12,7 +12,7 @@
 
    Contributing authors:
      Seyed Hossein Jamali, Othonas A. Moultos, Thijs J. H. Vlugt,
-     Jelle Lagerweij (Delft University of Technology)
+     V. Jelle Lagerweij (Delft University of Technology)
 ------------------------------------------------------------------------- */
 
 #include "fix_ordern.h"

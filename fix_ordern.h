@@ -12,7 +12,7 @@
 
    Contributing authors:
      Seyed Hossein Jamali, Othonas A. Moultos, Thijs J. H. Vlugt,
-     Jelle Lagerweij (Delft University of Technology)
+     V. Jelle Lagerweij (Delft University of Technology)
 ------------------------------------------------------------------------- */
 
 #ifndef LMP_FIX_ORDERN_H

@@ -11,7 +11,7 @@
    See the README file in the top-level LAMMPS directory.
 
    Contributing authors:
-     Jelle Lagerweij, Othonas A. Moultos, Thijs J. H. Vlugt
+     V. Jelle Lagerweij, Othonas A. Moultos, Thijs J. H. Vlugt
      (Delft University of Technology)
 ------------------------------------------------------------------------- */
 

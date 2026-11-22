@@ -11,8 +11,8 @@
    See the README file in the top-level LAMMPS directory.
 
    Contributing authors:
-     Seyed Hossein Jamali, Othonas A. Moultos, Thijs J. H. Vlugt
-     (Delft University of Technology)
+     Seyed Hossein Jamali, Othonas A. Moultos, Thijs J. H. Vlugt,
+     V. Jelle Lagerweij (Delft University of Technology)
 ------------------------------------------------------------------------- */
 
 #include "compute_position.h"
