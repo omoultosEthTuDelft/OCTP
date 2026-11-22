@@ -25,6 +25,10 @@
 #include "error.h"
 #include "memory.h"
 
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+
 using namespace LAMMPS_NS;
 
 /* ---------------------------------------------------------------------- */

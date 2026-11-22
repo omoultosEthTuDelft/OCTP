@@ -30,6 +30,9 @@
 #include "citeme.h"
 
 #include <unistd.h>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
 
 using namespace LAMMPS_NS;
 using namespace FixConst;
