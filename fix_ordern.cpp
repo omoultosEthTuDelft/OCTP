@@ -33,18 +33,19 @@ using namespace FixConst;
 static constexpr bigint RESTART_BYTE_LIMIT = (static_cast<bigint>(1) << 30);
 
 static const char cite_fix_ordern[] =
-    "OCTP fix ordern/* commands: https://doi.org/10.1021/acs.jcim.8b00939\n\n"
+    "fix ordern/* commands: https://doi.org/10.1021/acs.jcim.8b00939\n\n"
     "@Article{Jamali2019,\n"
     " author = {Jamali, Seyed Hossein and Wolff, Ludger and Becker, Tim M. and de Groen, "
     "Mari{\\\"e}tte and Ramdin, Mahinder and Hartkamp, Remco and Bardow, Andr{\\'e} and "
     "Vlugt, Thijs J. H. and Moultos, Othonas A.},\n"
-    " title = {OCTP: A Tool for On-the-Fly Calculation of Transport Properties of Fluids with "
-    "the Order-n Algorithm in LAMMPS},\n"
-    " doi = {10.1021/acs.jcim.8b00939},\n"
+    " title = {{OCTP}: A Tool for On-the-Fly Calculation of Transport Properties of Fluids with "
+    "the Order-$n$ Algorithm in {LAMMPS}},\n"
     " journal = {J. Chem. Inf. Model.},\n"
     " year = {2019},\n"
     " volume = {59},\n"
-    " pages = {1290--1294}\n"
+    " number = {4},\n"
+    " pages = {1290--1294},\n"
+    " doi = {10.1021/acs.jcim.8b00939}\n"
     "}\n\n";
 
 /* ---------------------------------------------------------------------- */
