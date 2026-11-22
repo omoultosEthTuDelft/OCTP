@@ -45,11 +45,13 @@ variable binnum equal 2000    # Number of bins for RDF
 #################### ATOM DEFINITION and FORCEFIELD ####################
 read_data ./data.system                     # read the positions
 include forcefield.data                     # read the force field
+reset_atoms mol all                         # assign contiguous molecule IDs from bond topology
+reset_atoms image all                       # ensure consistent molecule image flags
 
 #################### INITIALIZATION ####################
-# groups for the central atoms of water (O) and methanol (O)
-group wat type 5      # The Oxygen of WATER molecules
-group met type 4      # The Oxygen of METHANOL molecules
+# groups containing all atom types of water (Hw, Ow) and methanol (C3, H, O)
+group wat type 3 5    # WATER molecules
+group met type 1 2 4  # METHANOL molecules
 
 # neigbor lists
 neighbor 2.0 bin
@@ -200,8 +202,10 @@ fix PressAve all ave/time ${Ne} ${Nr} ${Nf} c_P file pressure.dat
 
 
 # computing self-diffusion and Onsager coefficients using the OCTP plugin
-compute positions all position
-fix f3 all ordern diffusivity ${Ndiff} ${Nwrit} c_positions nb ${nb} nbe ${nbe} file diffself.dat diffonsag.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
+compute cw wat chunk/atom molecule compress yes nchunk once ids once
+compute cm met chunk/atom molecule compress yes nchunk once ids once
+fix f3_self all ordern diffusivity ${Ndiff} ${Nwrit} c_cw c_cm nb ${nb} nbe ${nbe} file diffself.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
+fix f3_ons  all ordern onsager     ${Ndiff} ${Nwrit} c_cw c_cm nb ${nb} nbe ${nbe} file diffonsag.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
 
 
 # computing shear and bulk viscosities  using the OCTP plugin
@@ -214,11 +218,6 @@ compute PE all pe/atom
 compute ST all stress/atom NULL virial
 compute heatflux all heat/flux KE PE ST
 fix f2 all ordern thermalconductivity ${Ncond} ${Nwrit} c_heatflux nb ${nb} nbe ${nbe} file tconductivity.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
-
-
-# computing the RDF for all group pairs
-compute rdfs all rdf/ext Nbin ${binnum} Nwrite ${Nrdfw} file rdf.dat
-fix f4 all ave/time 1 1 ${Nrdfe} c_rdfs
 
 
 # Thermo style for outputing system properties to the log file

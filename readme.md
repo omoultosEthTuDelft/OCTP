@@ -1,10 +1,77 @@
-On-the-fly Calculation of Transport Properties of Fluids using the order-n algorithm in Equilibrium Molecular Dynamics. More information on how this plugin works and how this plugin can be used with LAMMPS is thoroughly explained in the work by Jamali et al. J. Chem. Inf. Model. 2019, 59, 4, 1290-1294. If this package is used, please cite the following article:
-Jamali SH, Wolff L, Becker TM, de Groen M, Ramdin M, Hartkamp R, Bardow A, Vlugt TJH, Moultos OA. OCTP: A Tool for On-the-Fly Calculation of Transport Properties of Fluids with the Order-n Algorithm in LAMMPS. Journal of Chemical Information and Modeling. 2019, 59, 4, 1290-1294 (DOI: 10.1021/acs.jcim.8b00939).
+# OCTP: On-the-Fly Calculation of Transport Properties in LAMMPS
 
-This plugin consists of two new compute commands (position and rdf/ext) and one new fix command (ordern) for LAMMPS. For more information on the use of these new commands as well as a LAMMPS input file for the calcualation of transport properties for a water-methanol mixture, the user is referred to the work of Jamali et al. 
+On-the-fly calculation of transport properties of pure fluids and mixtures using the Einstein relations and the order-n algorithm in Equilibrium Molecular Dynamics (EMD). If this package is used, please cite:
 
-"compute position" computes a global vector of 5*N components, where N is the total number of atoms in the simulation box. This vector includes the position (x,y,z), the atom ID, and the group mask of each atom. This compute can be used by "fix ordern" to calculate the self-diffusion and Maxwell-Stefan diffusion coefficients of a multicomponent mixture (see J. Chem. Theory Comput., 2018, 14 (5), pp 2667–2677). The components of the mixture should be pre-defined via the command group. The only restriction on the calculation of diffusion coefficients is that no atom should belong to more than 1 group. 
+> Jamali SH, Wolff L, Becker TM, de Groen M, Ramdin M, Hartkamp R, Bardow A, Vlugt TJH, Moultos OA. OCTP: A Tool for On-the-Fly Calculation of Transport Properties of Fluids with the Order-n Algorithm in LAMMPS. *J. Chem. Inf. Model.* 2019, 59 (4), 1290–1294 (DOI: 10.1021/acs.jcim.8b00939).
 
-"compute rdf/ext" is an extension of "compute rdf", which is already available in LAMMPS. This compute calculates the RDF up to sqrt(2)/2 of the box length. In addition, RDFs are corrected due to the finite-size of the simulation box are computed. For the finite-size correction, the method of van der Vegt et al. (see J. Chem. Theory Comput., 2013, 9 (3), pp 1347–1355 and J. Phys. Chem. B, 2018, 122 (21), pp 5515–5526) has been implemented. Similar to "compute position", the mixture should be pre-defined via the command group. The restriction on the calculation of RDFs is that no atom should belong to more than 1 group. This compute command directly generates output files; however, in order to invoke it during the simulation, a fix command (e.g., fix ave/time) should be specified.
+## Overview
 
-"fix ordern" uses the modified order-n algorithm by Dubbeldam et al. (Mol. Simul., 2009, 35 (12–13), pp 1084–1097) to compute mean-square displacement (MSD) for the self-diffusion coefficient, Maxwell-Stefan diffusion coefficient, shear viscosity, bulk viscosity, and thermal conductivity. Each transport property can be calculated from the slope of the time-MSD plot, where a linear relation between MSD and time is found. As the input to this fix command, the ID of "compute position", "compute pressure", and "compute heat/flux" should be assigned. This fix generates output files containing MSD as a function of time. The definition of reported MSD can be found at pages S14, S17, and S19 of the Supporting Information of the article "OCTP: A Tool for On-the-fly Calculation of Transport Properties of Fluids with the Order-n Algorithm in LAMMPS" (J. Chem. Inf. Model., 2019). It should be noted that the reported MSD must be divided by a factor explicitly mentioned at the top of each output file.
+`fix ordern` uses the modified order-n algorithm of Dubbeldam et al. (*Mol. Simul.* 2009, 35, 1084–1097) to sample mean-squared displacements (MSDs) across logarithmic timescales on the fly, supporting four transport property modes:
+
+- `diffusivity`: self-diffusion MSDs from molecule centers of mass via `compute chunk/atom`, sharded across MPI ranks.
+- `onsager`: multicomponent Onsager MSDs (all self-species and cross-species pairs) from species centers of mass via `compute chunk/atom`.
+- `viscosity`: shear and bulk viscosity MSDs from the system pressure tensor (`compute pressure`), integrated via Simpson's rule.
+- `thermalconductivity`: thermal conductivity MSDs from the system heat flux (`compute heat/flux`), integrated via Simpson's rule.
+
+*(Note: `RDF-EXT/` and `RDF-FORCE/` contain archived RDF extensions that are excluded from active builds; `compute_position.*` is retained only for legacy reference.)*
+
+## Syntax
+
+```lammps
+fix ID group-ID ordern mode Nevery Nfreq c_ID1 [c_ID2 ...] [keyword value ...]
+```
+
+- `mode` = `diffusivity` | `onsager` | `viscosity` | `thermalconductivity`
+- `Nevery` = sampling interval in timesteps (for `viscosity` and `thermalconductivity`, Simpson's rule evaluates MSD every `2 * Nevery` steps, so `Nfreq` must be a multiple of `2 * Nevery`; for `diffusivity` and `onsager`, `Nfreq` must be a multiple of `Nevery`).
+- `Nfreq` = output file write interval in timesteps.
+- `c_ID1 [c_ID2 ...]`:
+  - For `diffusivity` and `onsager`: one `compute chunk/atom` ID per chemical species (disjoint species; for `onsager`, all molecules within a species chunk must have equal mass). Using `molecule compress yes nchunk once ids once` is recommended.
+  - For `viscosity`: one `compute pressure` ID.
+  - For `thermalconductivity`: one `compute heat/flux` ID.
+
+### Optional Keywords
+
+| Keyword | Values | Default | Description |
+| --- | --- | --- | --- |
+| `file` | `filename` | mode-dependent (`selfdiffusivity.dat`, `onsagercoefficient.dat`, `viscosity.dat`, `thermconductivity.dat`) | Output filename |
+| `nb` | integer $\ge 1$ | `10` | Number of order-n blocks |
+| `nbe` | integer $\ge 2$ | `10` | Number of elements per block |
+| `start` | timestep $\ge 0$ | `0` | Timestep to begin sampling (multiple of `Nevery`) |
+| `format` | C printf format | `%g` | Numeric output format |
+| `title` | string | none | Custom first header line |
+| `Dxyz` | `yes` \| `no` | `no` | Also write `x`, `y`, `z` MSD components (`diffusivity` and `onsager` only) |
+| `TCconvective` | `yes` \| `no` | `no` | Also write convective heat-flux MSD components (`thermalconductivity` only) |
+
+## Example Input Snippet
+
+```lammps
+# Ensure contiguous molecule IDs (and single yes if monoatomic ions/atoms are present)
+reset_atoms mol all single yes
+
+group wat type 3 5
+group met type 1 2 4
+
+compute cw wat chunk/atom molecule compress yes nchunk once ids once
+compute cm met chunk/atom molecule compress yes nchunk once ids once
+
+fix f_self all ordern diffusivity 1000 100000 c_cw c_cm nb 10 nbe 20 file diffself.dat
+fix f_ons  all ordern onsager     1000 100000 c_cw c_cm nb 10 nbe 20 file diffonsag.dat
+
+compute T all temp
+compute P all pressure T
+fix f_visc all ordern viscosity 5 100000 c_P nb 10 nbe 20 file viscosity.dat
+
+compute KE all ke/atom
+compute PE all pe/atom
+compute ST all stress/atom NULL virial
+compute heatflux all heat/flux KE PE ST
+fix f_cond all ordern thermalconductivity 5 100000 c_heatflux nb 10 nbe 20 file tconductivity.dat
+```
+
+## Output Normalization
+
+Each output file documents the remaining postprocessing divisor in its `#NOTE:` header:
+- `diffusivity`: divide slope by $N_i$ (number of molecules of species $i$; factor $6$, or $2$ per axis, is already applied).
+- `onsager`: divide slope by $N$ (total number of tracked molecules across all species; factor $6$, or $2$ per axis, is already applied).
+- `viscosity`: divide slope by $T$ (factors $2$ / $10$ and $V / k_{\mathrm{B}}$ are already applied).
+- `thermalconductivity`: divide slope by $T^2$ (factor $1 / (2 V k_{\mathrm{B}})$ is already applied).
