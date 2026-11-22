@@ -163,7 +163,8 @@ void FixOrderNThermalConductivity::write_output()
   const int max_block = MIN(tnb, cnb);
   for (int i = 0; i < max_block; i++) {
     const int cnbe = active_block_elements(i);
-    for (int j = 1; j <= cnbe; j++) {
+    const int j_start = (i == 0) ? 1 : 2;
+    for (int j = j_start; j <= cnbe; j++) {
       const int idx = tnbe - j;
       if (nsamp[i][idx] <= 0.0) continue;
       double time = static_cast<double>(j) * deltat * static_cast<double>(block_stride[i]);
