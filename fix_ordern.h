@@ -1,9 +1,3 @@
-/* ----------------------------------------------------------------------
-   fix ordern is a child class of "fix", developed based on two classes
-   of "fix ave/time" and "fix ave/correlate/long", provided by LAMMPS.
-   This command is distributed under the GNU General Public License.
-------------------------------------------------------------------------- */
-
 /* -*- c++ -*- ----------------------------------------------------------
    LAMMPS - Large-scale Atomic/Molecular Massively Parallel Simulator
    https://www.lammps.org/, Sandia National Laboratories
@@ -15,20 +9,16 @@
    the GNU General Public License.
 
    See the README file in the top-level LAMMPS directory.
-------------------------------------------------------------------------- */
 
-#ifdef FIX_CLASS
-// clang-format off
-FixStyle(ordern,FixOrderN);
-// clang-format on
-#else
+   Contributing authors:
+     Seyed Hossein Jamali, Othonas A. Moultos, Thijs J. H. Vlugt,
+     Jelle Lagerweij (Delft University of Technology)
+------------------------------------------------------------------------- */
 
 #ifndef LMP_FIX_ORDERN_H
 #define LMP_FIX_ORDERN_H
 
 #include "fix.h"
-
-#include <cstdio>
 
 namespace LAMMPS_NS {
 
@@ -46,18 +36,21 @@ class FixOrderN : public Fix {
   void restart(char *) override;
   double memory_usage() override;
 
- private:
+ protected:
   int me, nprocs;
-  int mode;
+  int style_tag;
+  bool use_simpson;
+  bool all_ranks_ordern;
+
   int nvalues;
+  char **id_inputs;
+  int iarg_options;
+
   bigint nfreq;
   bigint startstep;
   int tnb;
   int tnbe;
   int vecsize;
-  int sampsize;
-  int flag_Dxyz;
-  int flag_TCconv;
   int restart_continue;
 
   bigint nvalid;
@@ -68,14 +61,13 @@ class FixOrderN : public Fix {
   double nktv2p;
 
   bigint filepos1;
-
   char *filename1;
   char *format;
   char *format_user;
   char *title;
   FILE *fp1;
 
-  // Order-n algorithm state (64-bit counters for smallbig/bigbig safety)
+  // 64-bit Order-n multi-block correlator state
   bigint count;
   bigint icount;
   bigint *nbe;
@@ -85,57 +77,35 @@ class FixOrderN : public Fix {
   double ***oldint;
   double *rint;
 
-  // Viscosity / thermal conductivity state (single global vector compute)
-  char *idcompute;
-  class Compute *vcompute;
-  int nrows;
-  double *recdata;
+  // Simpson's rule integration buffers (allocated only when use_simpson is true)
   double *data;
-  double *simpf0, *simpf1;
-  double ***samp;
-  double sumP, numP;
+  double *simpf0;
+  double *simpf1;
 
-  // Diffusivity / Onsager chunk species metadata
-  int nspecies;
-  char **id_chunks;
-  char **species_names;
-  class ComputeChunkAtom **cchunks;
-  int chunks_initialized;
-  int restarted_state;
-  int *nchunk_species;
-  bigint *nmol_species;
-  bigint ntotal_molecules;
+  bool parse_common_keyword(int, char **, int &);
+  void init_ordern_base(const char *, const char *);
+  void allocate_ordern_vectors(int);
+  bigint nextvalid() const;
+  void begin_file_rewrite();
+  void finish_file_rewrite();
 
-  // Self-diffusivity state (chunk-sharded across MPI ranks)
-  int max_nchunk;
-  int **recvcounts3;
-  int *my_nchunk;
-  int *my_chunk_start;
-  int *my_species_offset;
-  int my_total_chunks;
-  double **my_masstotal;
-  double *wpos_proc;
-  double ***PosC_ii_local, ***PosC_iix_local, ***PosC_iiy_local, ***PosC_iiz_local;
-  double ***PosC_ii_global, ***PosC_iix_global, ***PosC_iiy_global, ***PosC_iiz_global;
+  virtual int tracked_vecsize() const { return vecsize; }
+  virtual void sample_step() = 0;
+  virtual void prepare_simpson_data() {}
+  virtual void reset_zero_buffers() = 0;
+  virtual void accumulate_correlation(int, int) = 0;
+  virtual void write_output() = 0;
 
-  // Onsager state (species COM reduced to rank 0)
-  double *species_masstotal;
-  double *species_wpos_local;
-  double *species_wpos_global;
-  double ****PosC_ij, ****PosC_ijx, ****PosC_ijy, ****PosC_ijz;
+  virtual bigint child_restart_size() const { return 0; }
+  virtual void pack_child_restart(double *, bigint &) {}
+  virtual void unpack_child_restart(double *, bigint &) {}
+  virtual double child_memory_usage() const { return 0.0; }
 
-  bigint nextvalid();
-  void partition_chunks();
-  void setup_chunks_once();
+ private:
   void invoke_sample(bigint);
   void integrate();
-  void write_diffusivity();
-  void write_onsager();
-  void write_viscosity();
-  void write_thermcond();
 };
 
 }    // namespace LAMMPS_NS
 
-#endif
 #endif
