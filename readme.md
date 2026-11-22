@@ -6,7 +6,7 @@ On-the-fly calculation of transport properties of pure fluids, mixtures, and ele
 
 ## Overview
 
-The `ordern/*` fix family shares a common 64-bit order-n multi-block correlator (`FixOrderN`, based on Dubbeldam et al., *Mol. Simul.* 2009, 35, 1084–1097) to sample mean-squared displacements (MSDs) across logarithmic timescales on the fly:
+The `ordern/*` fix family shares a common 64-bit order-n multi-block correlator (`FixOrderN`, based on Dubbeldam et al., *Mol. Simul.* 2009, 35, 1084–1097) using 15 logarithmic blocks of 20 lag elements ($20^{15} > 2^{63} - 1$, spanning the full 64-bit LAMMPS timestep range automatically) to sample mean-squared displacements (MSDs) on the fly:
 
 - `ordern/diffusivity`: self-diffusion MSDs from molecule centers of mass via `compute chunk/atom`, sharded across MPI ranks.
 - `ordern/onsager`: multicomponent Onsager MSDs (all self-species and cross-species pairs) from species centers of mass via `compute chunk/atom`.
@@ -46,8 +46,6 @@ compute ID group-ID dipole/charge [charges q1 q2 ... qN] [dynamic yes|no]
 | Keyword | Values | Default | Description |
 | --- | --- | --- | --- |
 | `file` | `filename` | style-dependent (`selfdiffusivity.dat`, `onsagercoefficient.dat`, `viscosity.dat`, `thermconductivity.dat`, `electricalconductivity.dat`) | Output filename |
-| `nb` | integer $\ge 1$ | `10` | Number of order-n blocks |
-| `nbe` | integer $\ge 2$ | `10` | Number of elements per block |
 | `start` | timestep $\ge 0$ | `0` | Timestep to begin sampling (multiple of `Nevery`) |
 | `format` | C printf format | `%g` | Numeric output format |
 | `title` | string | none | Custom first header line |
@@ -66,24 +64,24 @@ group met type 1 2 4
 compute cw wat chunk/atom molecule compress yes nchunk once ids once
 compute cm met chunk/atom molecule compress yes nchunk once ids once
 
-fix f_self all ordern/diffusivity 1000 100000 c_cw c_cm nb 10 nbe 20 file diffself.dat
-fix f_ons  all ordern/onsager     1000 100000 c_cw c_cm nb 10 nbe 20 file diffonsag.dat
+fix f_self all ordern/diffusivity 1000 100000 c_cw c_cm file diffself.dat
+fix f_ons  all ordern/onsager     1000 100000 c_cw c_cm file diffonsag.dat
 
 compute T all temp
 compute P all pressure T
-fix f_visc all ordern/viscosity 5 100000 c_P nb 10 nbe 20 file viscosity.dat
+fix f_visc all ordern/viscosity 5 100000 c_P file viscosity.dat
 
 compute KE all ke/atom
 compute PE all pe/atom
 compute ST all stress/atom NULL virial
 compute heatflux all heat/flux KE PE ST
-fix f_cond all ordern/thermal/conductivity 5 100000 c_heatflux nb 10 nbe 20 file tconductivity.dat
+fix f_cond all ordern/thermal/conductivity 5 100000 c_heatflux file tconductivity.dat
 
 compute dip all dipole/charge
 # Optional for scaled-charge electrolytes (e.g., types: 1=Ow, 2=Hw, 3=Na+, 4=Cl-):
 # ignore water (0.0) and assign full formal ion charges (+1.0, -1.0) without altering MD forces:
 # compute dip all dipole/charge charges 0.0 0.0 1.0 -1.0 dynamic no
-fix f_elec all ordern/electrical/conductivity 100 100000 c_dip nb 10 nbe 20 file econductivity.dat
+fix f_elec all ordern/electrical/conductivity 100 100000 c_dip file econductivity.dat
 ```
 
 ## Output Normalization

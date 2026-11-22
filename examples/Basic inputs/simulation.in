@@ -31,8 +31,6 @@ variable Nr equal ${Nf}/${Ne} # Nrepeat (fix ave/time)
 variable NBR equal ${Npnpt}/5 # Block averaging for density (NPT)
 variable Nd equal ${Npnvt}/10 # Frequency of outputting positions of atoms in the NVT ensemble
 
-variable nb equal 10          # Number of blocks (fix ordern)
-variable nbe equal 20         # Number of block elements (fix ordern)
 variable Nvisc equal 5        # Nevery for viscosity (fix ordern/viscosity: sample data at (Nvisc*2))
 variable Ncond equal 5        # Nevery for Tconductivity (fix ordern/thermal/conductivity: sample data at (Ncond*2))
 variable Ndiff equal 1000     # Nevery for diffusivity (fix ordern/diffusivity: sample data at (Ndiff))
@@ -205,12 +203,12 @@ fix PressAve all ave/time ${Ne} ${Nr} ${Nf} c_P file pressure.dat
 # computing self-diffusion and Onsager coefficients using the OCTP plugin
 compute cw wat chunk/atom molecule compress yes nchunk once ids once
 compute cm met chunk/atom molecule compress yes nchunk once ids once
-fix f3_self all ordern/diffusivity ${Ndiff} ${Nwrit} c_cw c_cm nb ${nb} nbe ${nbe} file diffself.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
-fix f3_ons  all ordern/onsager     ${Ndiff} ${Nwrit} c_cw c_cm nb ${nb} nbe ${nbe} file diffonsag.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
+fix f3_self all ordern/diffusivity ${Ndiff} ${Nwrit} c_cw c_cm file diffself.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
+fix f3_ons  all ordern/onsager     ${Ndiff} ${Nwrit} c_cw c_cm file diffonsag.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
 
 
 # computing shear and bulk viscosities  using the OCTP plugin
-fix f1 all ordern/viscosity ${Nvisc} ${Nwrit} c_P nb ${nb} nbe ${nbe} file viscosity.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
+fix f1 all ordern/viscosity ${Nvisc} ${Nwrit} c_P file viscosity.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
 
 
 # computing thermal conductivity using the OCTP plugin
@@ -218,7 +216,7 @@ compute KE all ke/atom
 compute PE all pe/atom
 compute ST all stress/atom NULL virial
 compute heatflux all heat/flux KE PE ST
-fix f2 all ordern/thermal/conductivity ${Ncond} ${Nwrit} c_heatflux nb ${nb} nbe ${nbe} file tconductivity.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
+fix f2 all ordern/thermal/conductivity ${Ncond} ${Nwrit} c_heatflux file tconductivity.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
 
 
 # computing electrical conductivity using the OCTP plugin
@@ -226,7 +224,7 @@ compute dip all dipole/charge
 # Optional: override per-type charges for electrical conductivity only without altering MD forces
 # (atoms with 0.0 charge are skipped; e.g., for Ow Hw Na+ Cl- use: charges 0.0 0.0 1.0 -1.0):
 # compute dip all dipole/charge charges 0.265 0.435 0.0 -0.700 0.0 dynamic no
-fix f4 all ordern/electrical/conductivity ${Nelec} ${Nwrit} c_dip nb ${nb} nbe ${nbe} file econductivity.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
+fix f4 all ordern/electrical/conductivity ${Nelec} ${Nwrit} c_dip file econductivity.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
 
 
 # Thermo style for outputing system properties to the log file
