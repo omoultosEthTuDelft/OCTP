@@ -18,7 +18,6 @@
 #include "compute_dipole_charge.h"
 
 #include "atom.h"
-#include "citeme.h"
 #include "comm.h"
 #include "domain.h"
 #include "error.h"
@@ -31,22 +30,6 @@
 using namespace LAMMPS_NS;
 
 static constexpr double CHARGE_TOL = 1.0e-8;
-
-static const char cite_octp_eleccond[] =
-    "fix ordern/electrical/conductivity and compute dipole/charge commands: "
-    "https://doi.org/10.1021/acs.jctc.3c00562\n\n"
-    "@Article{Blazquez2023,\n"
-    " author = {Blazquez, Samuel and Abascal, Jose L. F. and Lagerweij, Jelle and Habibi, Parsa "
-    "and Dey, Poulumi and Vlugt, Thijs J. H. and Moultos, Othonas A. and Vega, Carlos},\n"
-    " title = {Computation of Electrical Conductivities of Aqueous Electrolyte Solutions: Two "
-    "Surfaces, One Property},\n"
-    " journal = {J. Chem. Theory Comput.},\n"
-    " year = {2023},\n"
-    " volume = {19},\n"
-    " number = {16},\n"
-    " pages = {5380--5393},\n"
-    " doi = {10.1021/acs.jctc.3c00562}\n"
-    "}\n\n";
 
 /* ---------------------------------------------------------------------- */
 
@@ -81,7 +64,6 @@ ComputeDipoleCharge::ComputeDipoleCharge(LAMMPS *lmp, int narg, char **arg) :
       for (int t = 1; t <= ntypes; t++) qtype[t] = utils::numeric(FLERR, arg[iarg + t], false, lmp);
       ntypes_allocated = ntypes;
       use_custom_charges = true;
-      if (lmp->citeme) lmp->citeme->add(cite_octp_eleccond);
       if (!dynamic_set) dynamic_flag = 0;
       iarg += 1 + ntypes;
     } else if (strcmp(arg[iarg], "dynamic") == 0) {

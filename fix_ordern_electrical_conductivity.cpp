@@ -17,7 +17,6 @@
 
 #include "fix_ordern_electrical_conductivity.h"
 
-#include "citeme.h"
 #include "compute.h"
 #include "error.h"
 #include "memory.h"
@@ -27,29 +26,12 @@ using namespace LAMMPS_NS;
 
 static constexpr int STYLE_TAG_ELECCOND = 5;
 
-static const char cite_octp_eleccond[] =
-    "fix ordern/electrical/conductivity and compute dipole/charge commands: "
-    "https://doi.org/10.1021/acs.jctc.3c00562\n\n"
-    "@Article{Blazquez2023,\n"
-    " author = {Blazquez, Samuel and Abascal, Jose L. F. and Lagerweij, Jelle and Habibi, Parsa "
-    "and Dey, Poulumi and Vlugt, Thijs J. H. and Moultos, Othonas A. and Vega, Carlos},\n"
-    " title = {Computation of Electrical Conductivities of Aqueous Electrolyte Solutions: Two "
-    "Surfaces, One Property},\n"
-    " journal = {J. Chem. Theory Comput.},\n"
-    " year = {2023},\n"
-    " volume = {19},\n"
-    " number = {16},\n"
-    " pages = {5380--5393},\n"
-    " doi = {10.1021/acs.jctc.3c00562}\n"
-    "}\n\n";
-
 /* ---------------------------------------------------------------------- */
 
 FixOrderNElectricalConductivity::FixOrderNElectricalConductivity(LAMMPS *lmp, int narg,
                                                                  char **arg) :
     FixOrderN(lmp, narg, arg), dcompute(nullptr), samp(nullptr)
 {
-  if (lmp->citeme) lmp->citeme->add(cite_octp_eleccond);
   style_tag = STYLE_TAG_ELECCOND;
   use_simpson = false;
   all_ranks_ordern = false;
