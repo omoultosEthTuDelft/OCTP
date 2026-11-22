@@ -16,7 +16,7 @@ The `ordern/*` fix family shares a common 64-bit order-n multi-block correlator 
 
 For electrical conductivity, OCTP also provides `compute dipole/charge`, which evaluates the unwrapped 3-component dipole vector while optionally overriding fixed charges per atom type (without modifying simulation charges or forces), skipping zero-charge atoms before coordinate unwrapping, and toggling dynamic polarizability/fluctuating-charge support.
 
-*(Note: `RDF-EXT/` and `RDF-FORCE/` contain archived RDF extensions excluded from active builds; `compute_position.*` is retained only for legacy reference.)*
+*(Note: `RDF-EXT/` and `RDF-FORCE/` contain archived RDF extensions excluded from active builds.)*
 
 ## Syntax
 
@@ -95,4 +95,4 @@ Each output file documents the remaining postprocessing divisor in its `#NOTE:` 
 
 ## Building LAMMPS Documentation with OCTP
 
-Sphinx reStructuredText pages matching LAMMPS manual conventions are provided in `doc/` (`fix_ordern.rst`, `compute_dipole_charge.rst`, and `compute_position.rst`). Copying `doc/*.rst` into LAMMPS's `doc/src/` folder (alongside copying `*.cpp` and `*.h` into `src/`, without modifying any existing LAMMPS files) allows LAMMPS's `make-globbed-tocs.py` step to automatically include the OCTP fix and compute pages in both HTML (`cmake -D BUILD_DOC=on` or `make -C doc html`) and PDF (`make -C doc pdf`) documentation builds.
+Sphinx reStructuredText pages matching LAMMPS manual conventions are provided in `doc/` (`fix_ordern.rst` and `compute_dipole_charge.rst`). Copying `doc/*.rst` into LAMMPS's `doc/src/` folder (alongside copying `*.cpp` and `*.h` into `src/`, without modifying any existing LAMMPS files) allows LAMMPS's `make-globbed-tocs.py` step to automatically include the OCTP fix and compute pages in both HTML (`cmake -D BUILD_DOC=on` or `make -C doc html`) and PDF (`make -C doc pdf`) documentation builds.
