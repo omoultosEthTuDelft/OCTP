@@ -6,7 +6,7 @@ On-the-fly calculation of transport properties of pure fluids, mixtures, and ele
 
 ## Overview
 
-The `ordern/*` fix family shares a common 64-bit order-n multi-block correlator (`FixOrderN`, based on Dubbeldam et al., *Mol. Simul.* 2009, 35, 1084–1097) using 15 logarithmic blocks of 20 lag elements ($20^{15} > 2^{63} - 1$, spanning the full 64-bit LAMMPS timestep range automatically) to sample mean-squared displacements (MSDs) on the fly:
+The `ordern/*` fix family shares a common 64-bit order-n multi-block correlator (`FixOrderN`, based on Dubbeldam et al., *Mol. Simul.* 2009, 35, 1084–1097) using 15 logarithmic blocks of 20 lag elements ($20^{15} > 2^{63} - 1$, spanning the full 64-bit LAMMPS timestep range automatically, with duplicate block-boundary lag times omitted on output so `Time` is strictly increasing) to sample mean-squared displacements (MSDs) on the fly:
 
 - `ordern/diffusivity`: self-diffusion MSDs from molecule centers of mass via `compute chunk/atom`, sharded across MPI ranks.
 - `ordern/onsager`: multicomponent Onsager MSDs (all self-species and cross-species pairs) from species centers of mass via `compute chunk/atom`.
@@ -92,3 +92,7 @@ Each output file documents the remaining postprocessing divisor in its `#NOTE:` 
 - `ordern/viscosity`: divide slope by $T$ (factors $2$ / $10$ and $V / k_{\mathrm{B}}$ are already applied).
 - `ordern/thermal/conductivity`: divide slope by $T^2$ (factor $1 / (2 V k_{\mathrm{B}})$ is already applied).
 - `ordern/electrical/conductivity`: divide slope by $V k_{\mathrm{B}} T$ and convert `(charge * length)^2 / (time * V * k_B * T)` to S/m (factor $6$, or $2$ per axis, is already applied).
+
+## Building LAMMPS Documentation with OCTP
+
+Sphinx reStructuredText pages matching LAMMPS manual conventions are provided in `doc/` (`fix_ordern.rst`, `compute_dipole_charge.rst`, and `compute_position.rst`). Running `python3 src/OCTP_viscosity2/doc/sync_lammps_docs.py /path/to/lammps` (invoked automatically by `octp_sync.sh` in the host build scripts) copies these pages into `doc/src/` and registers all OCTP styles in the LAMMPS command tables so `make -C doc html`, `make -C doc pdf`, and CMake `-D BUILD_DOC=on` include OCTP in the generated HTML and PDF manuals.
