@@ -95,4 +95,4 @@ Each output file documents the remaining postprocessing divisor in its `#NOTE:` 
 
 ## Building LAMMPS Documentation with OCTP
 
-Sphinx reStructuredText pages matching LAMMPS manual conventions are provided in `doc/` (`fix_ordern.rst`, `compute_dipole_charge.rst`, and `compute_position.rst`). Running `python3 src/OCTP_viscosity2/doc/sync_lammps_docs.py /path/to/lammps` (invoked automatically by `octp_sync.sh` in the host build scripts) copies these pages into `doc/src/` and registers all OCTP styles in the LAMMPS command tables so `make -C doc html`, `make -C doc pdf`, and CMake `-D BUILD_DOC=on` include OCTP in the generated HTML and PDF manuals.
+Sphinx reStructuredText pages matching LAMMPS manual conventions are provided in `doc/` (`fix_ordern.rst`, `compute_dipole_charge.rst`, and `compute_position.rst`). Copying `doc/*.rst` into LAMMPS's `doc/src/` folder (alongside copying `*.cpp` and `*.h` into `src/`, without modifying any existing LAMMPS files) allows LAMMPS's `make-globbed-tocs.py` step to automatically include the OCTP fix and compute pages in both HTML (`cmake -D BUILD_DOC=on` or `make -C doc html`) and PDF (`make -C doc pdf`) documentation builds.
