@@ -204,12 +204,12 @@ fix PressAve all ave/time ${Ne} ${Nr} ${Nf} c_P file pressure.dat
 # computing self-diffusion and Onsager coefficients using the OCTP plugin
 compute cw wat chunk/atom molecule compress yes nchunk once ids once
 compute cm met chunk/atom molecule compress yes nchunk once ids once
-fix f3_self all ordern diffusivity ${Ndiff} ${Nwrit} c_cw c_cm nb ${nb} nbe ${nbe} file diffself.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
-fix f3_ons  all ordern onsager     ${Ndiff} ${Nwrit} c_cw c_cm nb ${nb} nbe ${nbe} file diffonsag.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
+fix f3_self all ordern/diffusivity ${Ndiff} ${Nwrit} c_cw c_cm nb ${nb} nbe ${nbe} file diffself.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
+fix f3_ons  all ordern/onsager     ${Ndiff} ${Nwrit} c_cw c_cm nb ${nb} nbe ${nbe} file diffonsag.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
 
 
 # computing shear and bulk viscosities  using the OCTP plugin
-fix f1 all ordern viscosity ${Nvisc} ${Nwrit} c_P nb ${nb} nbe ${nbe} file viscosity.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
+fix f1 all ordern/viscosity ${Nvisc} ${Nwrit} c_P nb ${nb} nbe ${nbe} file viscosity.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
 
 
 # computing thermal conductivity using the OCTP plugin
@@ -217,7 +217,7 @@ compute KE all ke/atom
 compute PE all pe/atom
 compute ST all stress/atom NULL virial
 compute heatflux all heat/flux KE PE ST
-fix f2 all ordern thermalconductivity ${Ncond} ${Nwrit} c_heatflux nb ${nb} nbe ${nbe} file tconductivity.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
+fix f2 all ordern/thermal/conductivity ${Ncond} ${Nwrit} c_heatflux nb ${nb} nbe ${nbe} file tconductivity.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
 
 
 # Thermo style for outputing system properties to the log file
