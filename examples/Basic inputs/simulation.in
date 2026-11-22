@@ -33,10 +33,11 @@ variable Nd equal ${Npnvt}/10 # Frequency of outputting positions of atoms in th
 
 variable nb equal 10          # Number of blocks (fix ordern)
 variable nbe equal 20         # Number of block elements (fix ordern)
-variable Nvisc equal 5        # Nevery for viscosity (fix ordern: sample data at (Nvisc*2))
-variable Ncond equal 5        # Nevery for Tconductivity (fix ordern: sample data at (Ncond*2))
-variable Ndiff equal 1000     # Nevery for diffusivity (fix ordern: sample data at (Ndiff))
-variable Nwrit equal 100000   # Nwrite for transport properties (fix ordern: write every (Nwrit))
+variable Nvisc equal 5        # Nevery for viscosity (fix ordern/viscosity: sample data at (Nvisc*2))
+variable Ncond equal 5        # Nevery for Tconductivity (fix ordern/thermal/conductivity: sample data at (Ncond*2))
+variable Ndiff equal 1000     # Nevery for diffusivity (fix ordern/diffusivity: sample data at (Ndiff))
+variable Nelec equal 100      # Nevery for electrical conductivity (fix ordern/electrical/conductivity: sample data at (Nelec))
+variable Nwrit equal 100000   # Nwrite for transport properties (fix ordern/*: write every (Nwrit))
 
 variable Nrdfe equal 100      # Nevery for RDF (fix ave/time)
 variable Nrdfw equal 1000     # Nwrite for RDF (compute rdf/ext: write every (Nrdfw*Nrdfe))
@@ -218,6 +219,14 @@ compute PE all pe/atom
 compute ST all stress/atom NULL virial
 compute heatflux all heat/flux KE PE ST
 fix f2 all ordern/thermal/conductivity ${Ncond} ${Nwrit} c_heatflux nb ${nb} nbe ${nbe} file tconductivity.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
+
+
+# computing electrical conductivity using the OCTP plugin
+compute dip all dipole/charge
+# Optional: override per-type charges for electrical conductivity only without altering MD forces
+# (atoms with 0.0 charge are skipped; e.g., for Ow Hw Na+ Cl- use: charges 0.0 0.0 1.0 -1.0):
+# compute dip all dipole/charge charges 0.265 0.435 0.0 -0.700 0.0 dynamic no
+fix f4 all ordern/electrical/conductivity ${Nelec} ${Nwrit} c_dip nb ${nb} nbe ${nbe} file econductivity.dat title "Equimolar mixture of water-methanol at 298 K and 1 atm"
 
 
 # Thermo style for outputing system properties to the log file

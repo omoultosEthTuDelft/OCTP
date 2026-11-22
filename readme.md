@@ -12,7 +12,9 @@ The `ordern/*` fix family shares a common 64-bit order-n multi-block correlator 
 - `ordern/onsager`: multicomponent Onsager MSDs (all self-species and cross-species pairs) from species centers of mass via `compute chunk/atom`.
 - `ordern/viscosity`: shear and bulk viscosity MSDs from the system pressure tensor (`compute pressure`), integrated via Simpson's rule.
 - `ordern/thermal/conductivity`: thermal conductivity MSDs from the system heat flux (`compute heat/flux`), integrated via Simpson's rule.
-- `ordern/electrical/conductivity`: electrical conductivity MSDs from the unwrapped translational/point dipole moment vector (`compute dipole` or `compute dipole/tip4p`).
+- `ordern/electrical/conductivity`: electrical conductivity MSDs from the unwrapped translational/point dipole moment vector (`compute dipole/charge`, `compute dipole`, or `compute dipole/tip4p`).
+
+For electrical conductivity, OCTP also provides `compute dipole/charge`, which evaluates the unwrapped 3-component dipole vector while optionally overriding fixed charges per atom type (without modifying simulation charges or forces), skipping zero-charge atoms before coordinate unwrapping, and toggling dynamic polarizability/fluctuating-charge support.
 
 *(Note: `RDF-EXT/` and `RDF-FORCE/` contain archived RDF extensions excluded from active builds; `compute_position.*` is retained only for legacy reference.)*
 
@@ -24,6 +26,8 @@ fix ID group-ID ordern/onsager                 Nevery Nfreq c_chunk1 [c_chunk2 .
 fix ID group-ID ordern/viscosity               Nevery Nfreq c_pres                  [keyword value ...]
 fix ID group-ID ordern/thermal/conductivity    Nevery Nfreq c_flux                  [keyword value ...]
 fix ID group-ID ordern/electrical/conductivity Nevery Nfreq c_dipole                [keyword value ...]
+
+compute ID group-ID dipole/charge [charges q1 q2 ... qN] [dynamic yes|no]
 ```
 
 - `Nevery` = sampling interval in timesteps. For `ordern/viscosity` and `ordern/thermal/conductivity`, Simpson's rule evaluates MSD every `2 * Nevery` steps, so `Nfreq` must be a multiple of `2 * Nevery`; for the remaining three styles, `Nfreq` must be a multiple of `Nevery`.
@@ -32,9 +36,12 @@ fix ID group-ID ordern/electrical/conductivity Nevery Nfreq c_dipole            
   - `ordern/diffusivity` and `ordern/onsager`: one `compute chunk/atom` ID per chemical species (disjoint species; `ordern/onsager` requires equal-mass molecules within each species chunk). Using `molecule compress yes nchunk once ids once` is recommended.
   - `ordern/viscosity`: one 6-component `compute pressure` ID.
   - `ordern/thermal/conductivity`: one 6-component `compute heat/flux` ID.
-  - `ordern/electrical/conductivity`: one 3-component `compute dipole` (or `compute dipole/tip4p`) ID over an electroneutral group (e.g., `all` or all ions).
+  - `ordern/electrical/conductivity`: one 3-component dipole vector compute ID (`compute dipole/charge`, `compute dipole`, or `compute dipole/tip4p`).
+- `compute dipole/charge` options:
+  - `charges q1 q2 ... qN`: specify custom charges for all `N` atom types (`1..N`) used *only* by this compute (leaving MD forces, energies, and `atom->q` untouched). Atom types set to `0` (e.g., neutral solvent `Ow` and `Hw` sites) are skipped before coordinate unwrapping. Defaults `dynamic` to `no` unless explicitly overridden.
+  - `dynamic yes|no`: when `yes` (default if `charges` is omitted), evaluates live per-atom `atom->q`, point dipoles (`atom->mu`), and per-step net-charge checks for polarizable or fluctuating-charge models. When `no` (default if `charges` is specified), uses fixed charges only, checks net charge once at initialization, and skips `0`-charge atoms in a minimal inner loop.
 
-### Optional Keywords
+### Optional Keywords for `fix ordern/*`
 
 | Keyword | Values | Default | Description |
 | --- | --- | --- | --- |
@@ -72,7 +79,10 @@ compute ST all stress/atom NULL virial
 compute heatflux all heat/flux KE PE ST
 fix f_cond all ordern/thermal/conductivity 5 100000 c_heatflux nb 10 nbe 20 file tconductivity.dat
 
-compute dip all dipole
+compute dip all dipole/charge
+# Optional for scaled-charge electrolytes (e.g., types: 1=Ow, 2=Hw, 3=Na+, 4=Cl-):
+# ignore water (0.0) and assign full formal ion charges (+1.0, -1.0) without altering MD forces:
+# compute dip all dipole/charge charges 0.0 0.0 1.0 -1.0 dynamic no
 fix f_elec all ordern/electrical/conductivity 100 100000 c_dip nb 10 nbe 20 file econductivity.dat
 ```
 
@@ -83,4 +93,4 @@ Each output file documents the remaining postprocessing divisor in its `#NOTE:` 
 - `ordern/onsager`: divide slope by $N$ (total number of tracked molecules across all species; factor $6$, or $2$ per axis, is already applied).
 - `ordern/viscosity`: divide slope by $T$ (factors $2$ / $10$ and $V / k_{\mathrm{B}}$ are already applied).
 - `ordern/thermal/conductivity`: divide slope by $T^2$ (factor $1 / (2 V k_{\mathrm{B}})$ is already applied).
-- `ordern/electrical/conductivity`: divide slope by $V k_{\mathrm{B}} T$ and convert `(charge * length)^2 / (time * V * k_B * T)` to S/m (factor $6$, or $2$ per axis, is already applied). For scaled-charge force fields using unscaled formal charges on the dipole moment surface (e.g., $|q_{\text{PES}}| = 0.75\,e$ with $|q_{\text{DMS}}| = 1\,e$ over an electroneutral ion group), multiply the resulting conductivity by $(q_{\text{DMS}} / q_{\text{PES}})^2$.
+- `ordern/electrical/conductivity`: divide slope by $V k_{\mathrm{B}} T$ and convert `(charge * length)^2 / (time * V * k_B * T)` to S/m (factor $6$, or $2$ per axis, is already applied).
