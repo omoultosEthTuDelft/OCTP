@@ -179,12 +179,13 @@ over intervals of :math:`2 \times Nevery` timesteps via Simpson's rule
 interval *Nfreq* (which must be a multiple of :math:`2 \, Nevery`), it writes
 ``Time``, the six stress-integral MSDs (``MSD_xx``, ``MSD_yy``, ``MSD_zz``,
 ``MSD_xy``, ``MSD_xz``, ``MSD_yz``), the off-diagonal average ``MSD_off``, the
-ten-weight isotropic shear average ``MSD_all``, and the bulk-viscosity MSD
+ten-weight isotropic shear average ``MSD_all``, the pure-traceless Method 2
+isotropic shear average ``MSD_all2``, and the bulk-viscosity MSD
 ``MSD_bulkvisc``. The prefactor :math:`V / (2 k_{\mathrm{B}})` (with pressure-to-energy
 unit conversion ``1 / nktv2p`` and invariant weighting) is already applied, so
-dividing the long-time slope of ``MSD_all`` or ``MSD_bulkvisc`` by temperature
-:math:`T` yields the shear viscosity :math:`\eta` or bulk viscosity
-:math:`\kappa`:
+dividing the long-time slope of ``MSD_all`` (or ``MSD_all2``) or
+``MSD_bulkvisc`` by temperature :math:`T` yields the shear viscosity
+:math:`\eta` or bulk viscosity :math:`\kappa`:
 
 .. math::
 

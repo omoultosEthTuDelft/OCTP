@@ -35,7 +35,7 @@ FixOrderNViscosity::FixOrderNViscosity(LAMMPS *lmp, int narg, char **arg) :
   style_tag = STYLE_TAG_VISCOSITY;
   use_simpson = true;
   all_ranks_ordern = false;
-  sampsize = 8;
+  sampsize = 11;
   sumP = 0.0;
   numP = 0.0;
 
@@ -60,10 +60,11 @@ FixOrderNViscosity::FixOrderNViscosity(LAMMPS *lmp, int narg, char **arg) :
       "#NOTE: MSDs should be divided by the temperature.\n"
       "#NOTE: MSDs have been divided by 2 or 10 (i.e., the viscosity computed from all "
       "components).\n"
-      "#Time\tMSD_xx\tMSD_yy\tMSD_zz\tMSD_xy\tMSD_xz\tMSD_yz\tMSD_off\tMSD_all\tMSD_bulkvisc\n";
+      "#Time\tMSD_xx\tMSD_yy\tMSD_zz\tMSD_xy\tMSD_xz\tMSD_yz\tMSD_off\tMSD_all\tMSD_all2\t"
+      "MSD_bulkvisc\n";
 
   init_ordern_base("viscosity.dat", hdr);
-  allocate_ordern_vectors(7);
+  allocate_ordern_vectors(10);
 
   memory->create(recdata, nrows, "ordern/viscosity:recdata");
   memory->create(samp, tnb, tnbe, sampsize, "ordern/viscosity:samp");
@@ -115,10 +116,17 @@ void FixOrderNViscosity::sample_step()
 
 void FixOrderNViscosity::prepare_simpson_data()
 {
-  data[6] = (recdata[0] + recdata[1] + recdata[2]) / 3.0;
-  for (int i = 0; i < 3; i++) data[i] = recdata[i] - data[6];
+  double avgP_local = (recdata[0] + recdata[1] + recdata[2]) / 3.0;
+  for (int i = 0; i < 3; i++) data[i] = recdata[i] - avgP_local;
   for (int i = 3; i < 6; i++) data[i] = recdata[i];
-  sumP += data[6];
+
+  // Franco & Firoozabadi (2023) Method 2 pairwise diagonal differences
+  data[6] = (recdata[0] - recdata[1]) / 2.0;
+  data[7] = (recdata[1] - recdata[2]) / 2.0;
+  data[8] = (recdata[2] - recdata[0]) / 2.0;
+
+  data[9] = avgP_local;
+  sumP += data[9];
   numP += 1.0;
 }
 
@@ -166,6 +174,7 @@ void FixOrderNViscosity::write_output()
 
       double totalall = 0.0;
       double totaloff = 0.0;
+      double totalall2 = 0.0;
       for (int k = 0; k < 6; k++) {
         double stresscomp = coef * samp[i][idx][k] / nsamp[i][idx];
         if (k < 3) {
@@ -175,10 +184,16 @@ void FixOrderNViscosity::write_output()
           fprintf(fp1, format, stresscomp);
           totalall += 2.0 * stresscomp / 10.0;
           totaloff += stresscomp / 3.0;
+          totalall2 += stresscomp / 6.0;
         }
+      }
+      for (int k = 6; k < 9; k++) {
+        double stresscomp = coef * samp[i][idx][k] / nsamp[i][idx];
+        totalall2 += stresscomp / 6.0;
       }
       fprintf(fp1, format, totaloff);
       fprintf(fp1, format, totalall);
+      fprintf(fp1, format, totalall2);
 
       double intp2 = samp[i][idx][vecsize - 1] / nsamp[i][idx];
       double intp = samp[i][idx][vecsize] / nsamp[i][idx];
